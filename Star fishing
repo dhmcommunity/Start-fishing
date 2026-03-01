@@ -1,0 +1,1372 @@
+-- ===================================================================================================
+-- DHM HUB | ULTIMATE VERSION (AUTO SELL ANYWHERE REMOVED BY DARDCOR AI)
+-- Modified by: dhm community (Finalized by Dardcor AI)
+-- ===================================================================================================
+
+print("[DHM HUB] Skrip dimulai.")
+
+-- SERVICES
+local Players = game:GetService("Players")
+local UIS = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local Lighting = game:GetService("Lighting")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local PhysicsService = game:GetService("PhysicsService")
+
+local plr = Players.LocalPlayer
+local char, hum, root
+
+-- CUSTOMIZABLE UI SETTINGS & EXPLOIT STATES (CHANGED FROM SHARED TO LOCAL)
+local customSettings = {
+    MainPanelBG = Color3.fromRGB(25,25,35),
+    ButtonBG = Color3.fromRGB(55,55,75),
+    ButtonText = Color3.new(1,1,1),
+    AccentColor = Color3.fromRGB(0,200,255),
+    ActiveToggleColor = Color3.fromRGB(0,170,0),
+    InactiveToggleColor = Color3.fromRGB(170,0,0),
+    TabColors = {
+        Main = { Background = Color3.fromRGB(45,45,65), Text = Color3.new(1,1,1) },
+        ["Fishing Spot"] = { Background = Color3.fromRGB(45,45,65), Text = Color3.new(1,1,1) },
+        Teleport = { Background = Color3.fromRGB(45,45,65), Text = Color3.new(1,1,1) },
+        Info = { Background = Color3.fromRGB(45,45,65), Text = Color3.new(1,1,1) },
+        Settings = { Background = Color3.fromRGB(45,45,65), Text = Color3.new(1,1,1) },
+        ["Auto Fishing"] = { Background = Color3.fromRGB(45,45,65), Text = Color3.new(1,1,1) }
+    },
+    Keybind = Enum.KeyCode.RightControl,
+    infiniteJump = false,
+    noclip = false,
+    autoFish = false,
+    autoFish_castDelay = 1,
+    -- autoSell = false, -- DIHAPUS
+    -- autoSell_sellLocation = CFrame.new(39479.37, 49.65, 5061.12), -- DIHAPUS
+    serverInfoEnabled = false,
+    remoteSpyEnabled = false,
+    currentThemeName = "Dark",
+    currentFont = Enum.Font.GothamBold,
+}
+
+-- Define Theme Presets
+local themePresets = {
+    Dark = {
+        MainPanelBG = Color3.fromRGB(25,25,35),
+        ButtonBG = Color3.fromRGB(55,55,75),
+        ButtonText = Color3.new(1,1,1),
+        AccentColor = Color3.fromRGB(0,200,255),
+        ActiveToggleColor = Color3.fromRGB(0,170,0),
+        InactiveToggleColor = Color3.fromRGB(170,0,0),
+        TabBG = Color3.fromRGB(45,45,65),
+        TabText = Color3.new(1,1,1)
+    },
+    Light = {
+        MainPanelBG = Color3.fromRGB(220,220,220),
+        ButtonBG = Color3.fromRGB(180,180,180),
+        ButtonText = Color3.new(0,0,0),
+        AccentColor = Color3.fromRGB(0,120,255),
+        ActiveToggleColor = Color3.fromRGB(0,150,0),
+        InactiveToggleColor = Color3.fromRGB(150,0,0),
+        TabBG = Color3.fromRGB(200,200,200),
+        TabText = Color3.new(0,0,0)
+    },
+    Vibrant = {
+        MainPanelBG = Color3.fromRGB(30,0,40),
+        ButtonBG = Color3.fromRGB(70,10,90),
+        ButtonText = Color3.new(1,1,1),
+        AccentColor = Color3.fromRGB(255,50,150),
+        ActiveToggleColor = Color3.fromRGB(0,255,100),
+        InactiveToggleColor = Color3.fromRGB(255,0,0),
+        TabBG = Color3.fromRGB(50,5,70),
+        TabText = Color3.new(1,1,1)
+    }
+}
+
+-- Define Font Options
+local fontOptions = {
+    Enum.Font.GothamBold,
+    Enum.Font.Arial,
+    Enum.Font.SourceSansLight,
+    Enum.Font.Code,
+    Enum.Font.Fantasy,
+    Enum.Font.SciFi
+}
+
+print("[DHM HUB] customSettings dan themePresets berhasil didefinisikan secara lokal.")
+
+-- CHARACTER LOAD
+local function loadChar(c)
+    char = c
+    hum = c:WaitForChild("Humanoid")
+    root = c:WaitForChild("HumanoidRootPart")
+    hum.UseJumpPower = true
+    print("[DHM HUB] Karakter dimuat. Memeriksa status Noclip.")
+    if customSettings.noclip then
+        task.wait(0.5)
+        pcall(function() setNoclip(true) end)
+    end
+end
+loadChar(plr.Character or plr.CharacterAdded:Wait())
+plr.CharacterAdded:Connect(loadChar)
+
+print("[DHM HUB] Membersihkan UI lama...")
+-- CLEAR OLD UI
+pcall(function()
+    if game.CoreGui:FindFirstChild("DHM_HUB_UI") then
+        game.CoreGui:FindFirstChild("DHM_HUB_UI"):Destroy()
+    end
+    if plr.PlayerGui:FindFirstChild("DHM_HUB_UI") then
+        plr.PlayerGui:FindFirstChild("DHM_HUB_UI"):Destroy()
+    end
+end)
+
+-- BLUR EFFECT
+local blur = Instance.new("BlurEffect")
+blur.Size = 0
+blur.Parent = Lighting
+
+-- GUI ROOT
+local gui = Instance.new("ScreenGui")
+gui.Name = "DHM_HUB_UI"
+gui.Parent = plr.PlayerGui
+gui.IgnoreGuiInset = true
+gui.ResetOnSpawn = false
+
+-- FLOAT BUTTON
+local toggleBtnUI = Instance.new("ImageButton", gui)
+toggleBtnUI.Size = UDim2.fromOffset(46,46)
+toggleBtnUI.Position = UDim2.fromOffset(20,220)
+toggleBtnUI.Image = "rbxassetid://103858471801999"
+toggleBtnUI.BackgroundColor3 = Color3.fromRGB(25,25,35)
+toggleBtnUI.Active = true
+toggleBtnUI.Draggable = true
+Instance.new("UICorner",toggleBtnUI).CornerRadius=UDim.new(1,0)
+
+-- MAIN PANEL
+local main = Instance.new("Frame", gui)
+main.Size = UDim2.fromOffset(420,320)
+main.Position = UDim2.fromScale(0.12,0.18)
+main.BackgroundColor3 = customSettings.MainPanelBG
+main.Visible = false
+main.Active = true
+Instance.new("UICorner",main).CornerRadius=UDim.new(0,16)
+
+-- SCALE ADAPTER
+local scale = Instance.new("UIScale", main)
+local cam = workspace.CurrentCamera
+local function rescale()
+    local x = cam.ViewportSize.X
+    scale.Scale = x <= 480 and 0.75 or x <= 650 and 0.9 or 1
+end
+rescale()
+cam:GetPropertyChangedSignal("ViewportSize"):Connect(rescale)
+
+-- OPEN / CLOSE TOGGLE LOGIC
+local opened = false
+local function toggleMainUI()
+    opened = not opened
+    if opened then
+        main.Visible = true
+        task.wait()
+        blur.Size = 14
+        main.Size = UDim2.fromOffset(0,0)
+        TweenService:Create(main,TweenInfo.new(0.25,Enum.EasingStyle.Back),{
+            Size = UDim2.fromOffset(420,320)
+        }):Play()
+    else
+        blur.Size = 0
+        TweenService:Create(main,TweenInfo.new(0.2),{
+            Size = UDim2.fromOffset(0,0)
+        }):Play()
+        task.delay(0.2,function() main.Visible=false end)
+    end
+    print(string.format("[DHM HUB] UI di-toggle, Visible: %s", tostring(opened)))
+end
+toggleBtnUI.MouseButton1Click:Connect(toggleMainUI)
+
+-- Keybind for toggling UI
+UIS.InputBegan:Connect(function(input, gameProcessed)
+    if not gameProcessed and input.KeyCode == customSettings.Keybind then
+        toggleMainUI()
+    end
+end)
+
+-- DRAG FUNCTIONALITY
+do
+    local drag,startPos,startInput
+    main.InputBegan:Connect(function(i)
+        if i.UserInputType==Enum.UserInputType.MouseButton1 or i.UserInputType==Enum.UserInputType.Touch then
+            drag=true
+            startInput=i.Position
+            startPos=main.Position
+        end
+    end)
+    UIS.InputEnded:Connect(function() drag=false end)
+    UIS.InputChanged:Connect(function(i)
+        if drag then
+            local d=i.Position-startInput
+            main.Position=UDim2.new(startPos.X.Scale,startPos.X.Offset+d.X,startPos.Y.Scale,startPos.Y.Offset+d.Y)
+        end
+    end)
+end
+
+-- TITLE
+local title = Instance.new("TextLabel", main)
+title.Size = UDim2.new(1,0,0,36)
+title.Text = "DHM HUB"
+title.Font = customSettings.currentFont
+title.TextSize = 16
+title.TextColor3 = customSettings.AccentColor
+title.BackgroundTransparency = 1
+
+local tabs = {"Main", "Fishing Spot", "Teleport", "Info", "Settings", "Auto Fishing"}
+local tabBtns = {}
+
+local function applyTabColors()
+    for tabName, colors in pairs(customSettings.TabColors) do
+        if tabBtns[tabName] then
+            tabBtns[tabName].BackgroundColor3 = colors.Background
+            tabBtns[tabName].TextColor3 = colors.Text
+            tabBtns[tabName].Font = customSettings.currentFont
+        end
+    end
+    print("[DHM HUB] Warna dan font tab diterapkan.")
+end
+
+-- TABS
+local tabHolder = Instance.new("Frame", main)
+tabHolder.Size = UDim2.new(1,-20,0,28)
+tabHolder.Position = UDim2.new(0,10,0,38)
+tabHolder.BackgroundTransparency = 1
+
+for i,n in ipairs(tabs) do
+    local b = Instance.new("TextButton",tabHolder)
+    b.Size = UDim2.new(1/#tabs,-6,1,0)
+    b.Position = UDim2.new((i-1)/#tabs,(i-1)*6,0,0)
+    b.Text = n
+    local tabCustomColors = customSettings.TabColors[n]
+    b.BackgroundColor3 = tabCustomColors and tabCustomColors.Background or customSettings.ButtonBG
+    b.TextColor3 = tabCustomColors and tabCustomColors.Text or customSettings.ButtonText
+    b.Font = customSettings.currentFont
+    Instance.new("UICorner",b).CornerRadius=UDim.new(1,0)
+    tabBtns[n]=b
+end
+
+-- SCROLL CONTENT
+local scroll = Instance.new("ScrollingFrame", main)
+scroll.Position = UDim2.new(0,0,0,74)
+scroll.Size = UDim2.new(1,0,1,-74)
+scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+scroll.ScrollBarThickness = 3
+scroll.BackgroundTransparency = 1
+local layout = Instance.new("UIListLayout", scroll)
+layout.Padding = UDim.new(0,8)
+layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+
+-- DUMMY ANCHOR
+local dummyAnchor = Instance.new("TextLabel", scroll)
+dummyAnchor.Size = UDim2.new(1,0,0,1)
+dummyAnchor.Text = ""
+dummyAnchor.BackgroundTransparency = 1
+dummyAnchor.Name = "DummyAnchor"
+dummyAnchor.Visible = false
+
+-- CLEAR PAGE FUNCTION
+local function clear()
+    for _,v in ipairs(scroll:GetChildren()) do
+        if not v:IsA("UIListLayout") and not v:IsA("UIPadding") and v.Name ~= "DummyAnchor" then v:Destroy() end
+    end
+    task.wait(0.05)
+    print("[DHM HUB] Halaman konten dibersihkan.")
+end
+
+-- UI HELPERS
+local function toggleButton(text,initialValue,callback)
+    local b = Instance.new("TextButton",scroll)
+    b.Size = UDim2.new(0.92,0,0,34)
+    b.BackgroundColor3 = initialValue and customSettings.ActiveToggleColor or customSettings.InactiveToggleColor
+    b.TextColor3 = customSettings.ButtonText
+    b.Font = customSettings.currentFont
+    Instance.new("UICorner",b).CornerRadius=UDim.new(1,0)
+    local on = initialValue
+    b.Text = text.." ["..(on and "ON" or "OFF").."]"
+    b.MouseButton1Click:Connect(function()
+        on=not on
+        b.Text = text.." ["..(on and "ON" or "OFF").."]"
+        b.BackgroundColor3 = on and customSettings.ActiveToggleColor or customSettings.InactiveToggleColor
+        callback(on)
+        print(string.format("[DHM HUB] Toggle '%s' berubah menjadi %s", text, tostring(on)))
+    end)
+    return b
+end
+
+local function slider(text,min,max,def,callback)
+    local f=Instance.new("Frame",scroll)
+    f.Size=UDim2.new(0.92,0,0,46)
+    f.BackgroundColor3=customSettings.ButtonBG
+    Instance.new("UICorner",f).CornerRadius=UDim.new(1,0)
+    local l=Instance.new("TextLabel",f)
+    l.Size=UDim2.new(1,0,0,18)
+    l.Text=text.." : "..def
+    l.TextColor3=customSettings.ButtonText
+    l.Font = customSettings.currentFont
+    l.BackgroundTransparency=1
+    local bar=Instance.new("Frame",f)
+    bar.Position=UDim2.new(0.05,0,0,26)
+    bar.Size=UDim2.new(0.9,0,0,6)
+    bar.BackgroundColor3=Color3.fromRGB(80,80,100)
+    Instance.new("UICorner",bar).CornerRadius=UDim.new(1,0)
+    local fill=Instance.new("Frame",bar)
+    fill.Size=UDim2.new((def-min)/(max-min),0,1,0)
+    fill.BackgroundColor3=customSettings.AccentColor
+    Instance.new("UICorner",fill).CornerRadius=UDim.new(1,0)
+    local drag=false
+    local currentValue = def
+    l.Text=text.." : "..string.format("%.1f", currentValue)
+    bar.InputBegan:Connect(function(i)
+        if i.UserInputType==Enum.UserInputType.MouseButton1 or i.UserInputType==Enum.UserInputType.Touch then drag=true end
+    end)
+    UIS.InputEnded:Connect(function() drag=false end)
+    UIS.InputChanged:Connect(function(i)
+        if drag then
+            local x=math.clamp((i.Position.X-bar.AbsolutePosition.X)/bar.AbsoluteSize.X,0,1)
+            fill.Size=UDim2.new(x,0,1,0)
+            local v=min+(max-min)*x
+            v = math.round(v * 10) / 10 
+            currentValue = v
+            l.Text=text.." : "..string.format("%.1f", currentValue)
+            callback(currentValue)
+        end
+    end)
+    return f
+end
+
+local function simpleButton(text, callback)
+    local b = Instance.new("TextButton",scroll)
+    b.Size = UDim2.new(0.92,0,0,34)
+    b.BackgroundColor3 = customSettings.AccentColor
+    b.TextColor3 = Color3.new(0,0,0)
+    b.Font = customSettings.currentFont
+    b.TextSize = 14
+    Instance.new("UICorner",b).CornerRadius=UDim.new(1,0)
+    b.Text = text
+    b.MouseButton1Click:Connect(function()
+        callback()
+        print(string.format("[DHM HUB] Tombol '%s' diklik.", text))
+    end)
+    return b
+end
+
+-- Color Picker Helper
+local function colorPicker(titleText, initialColor, callback)
+    local f = Instance.new("Frame", scroll)
+    f.Size = UDim2.new(0.92, 0, 0, 100)
+    f.BackgroundColor3 = customSettings.ButtonBG
+    Instance.new("UICorner", f).CornerRadius = UDim.new(1, 0)
+
+    local l = Instance.new("TextLabel", f)
+    l.Size = UDim2.new(1, 0, 0, 18)
+    l.Text = titleText .. " : " .. string.format("#%02X%02X%02X", math.floor(initialColor.R*255), math.floor(initialColor.G*255), math.floor(initialColor.B*255))
+    l.TextColor3 = customSettings.ButtonText
+    l.Font = customSettings.currentFont
+    l.BackgroundTransparency = 1
+    l.Name = "ColorLabel"
+
+    local currentColor = initialColor
+
+    local function updateColorLabel()
+        l.Text = titleText .. " : " .. string.format("#%02X%02X%02X", math.floor(currentColor.R*255), math.floor(currentColor.G*255), math.floor(currentColor.B*255))
+    end
+
+    local function createColorComponentSlider(parentFrame, yOffset, componentName, initialValue, updateFunc)
+        local bar = Instance.new("Frame", parentFrame)
+        bar.Position = UDim2.new(0.05, 0, 0, yOffset)
+        bar.Size = UDim2.new(0.9, 0, 0, 6)
+        bar.BackgroundColor3 = Color3.fromRGB(80, 80, 100)
+        Instance.new("UICorner", bar).CornerRadius = UDim.new(1, 0)
+        
+        local fill = Instance.new("Frame", bar)
+        fill.Size = UDim2.new(initialValue / 255, 0, 1, 0)
+        fill.BackgroundColor3 = (componentName == "R" and Color3.fromRGB(255,0,0)) or (componentName == "G" and Color3.fromRGB(0,255,0)) or Color3.fromRGB(0,0,255)
+        Instance.new("UICorner", fill).CornerRadius=UDim.new(1,0)
+
+        local drag = false
+        bar.InputBegan:Connect(function(i)
+            if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+                drag = true
+            end
+        end)
+        UIS.InputEnded:Connect(function() drag=false end)
+        UIS.InputChanged:Connect(function(i)
+            if drag then
+                local x = math.clamp((i.Position.X - bar.AbsolutePosition.X) / bar.AbsoluteSize.X, 0, 1)
+                fill.Size = UDim2.new(x, 0, 1, 0)
+                local value = math.floor(x * 255)
+                updateFunc(value)
+                updateColorLabel()
+                callback(currentColor)
+            end
+        end)
+    end
+
+    createColorComponentSlider(f, 26, "R", math.floor(initialColor.R*255), function(val)
+        currentColor = Color3.fromRGB(val, math.floor(currentColor.G*255), math.floor(currentColor.B*255))
+    end)
+    createColorComponentSlider(f, 50, "G", math.floor(initialColor.G*255), function(val)
+        currentColor = Color3.fromRGB(math.floor(currentColor.R*255), val, math.floor(currentColor.B*255))
+    end)
+    createColorComponentSlider(f, 74, "B", math.floor(initialColor.B*255), function(val)
+        currentColor = Color3.fromRGB(math.floor(currentColor.R*255), math.floor(currentColor.G*255), val)
+    end)
+    
+    return f
+end
+
+-- Dropdown Helper
+local function dropdown(titleText, options, initialValue, callback)
+    local f = Instance.new("Frame", scroll)
+    f.Size = UDim2.new(0.92, 0, 0, 34)
+    f.BackgroundColor3 = customSettings.ButtonBG
+    Instance.new("UICorner", f).CornerRadius = UDim.new(1, 0)
+
+    local currentLabel = Instance.new("TextLabel", f)
+    currentLabel.Size = UDim2.new(1, -34, 1, 0)
+    currentLabel.Position = UDim2.new(0, 0, 0, 0)
+    currentLabel.Text = titleText .. ": " .. (initialValue.Name or tostring(initialValue))
+    currentLabel.Font = customSettings.currentFont
+    currentLabel.TextSize = 14
+    currentLabel.TextColor3 = customSettings.ButtonText
+    currentLabel.BackgroundTransparency = 1
+    currentLabel.TextXAlignment = Enum.TextXAlignment.Left
+    currentLabel.TextWrapped = true
+
+    local toggleArrow = Instance.new("TextButton", f)
+    toggleArrow.Size = UDim2.new(0, 34, 1, 0)
+    toggleArrow.Position = UDim2.new(1, -34, 0, 0)
+    toggleArrow.Text = "▼"
+    toggleArrow.Font = customSettings.currentFont
+    toggleArrow.TextSize = 14
+    toggleArrow.TextColor3 = customSettings.ButtonText
+    toggleArrow.BackgroundColor3 = customSettings.AccentColor
+    Instance.new("UICorner", toggleArrow).CornerRadius = UDim.new(1, 0)
+
+    local dropdownFrame = Instance.new("Frame", scroll)
+    dropdownFrame.Name = "Dropdown_" .. titleText:gsub(" ", "")
+    dropdownFrame.Size = UDim2.new(0.92, 0, 0, 0)
+    dropdownFrame.BackgroundColor3 = customSettings.ButtonBG
+    dropdownFrame.Visible = false
+    Instance.new("UICorner", dropdownFrame).CornerRadius = UDim.new(1, 0)
+    
+    local dropdownLayout = Instance.new("UIListLayout", dropdownFrame)
+    dropdownLayout.Padding = UDim.new(0, 2)
+    dropdownLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+    dropdownLayout.FillDirection = Enum.FillDirection.Vertical
+    dropdownLayout.VerticalAlignment = Enum.VerticalAlignment.Top
+    dropdownLayout.ChildAdded:Connect(function() dropdownFrame.AutomaticSize = Enum.AutomaticSize.Y end)
+    dropdownLayout.ChildRemoved:Connect(function() dropdownFrame.AutomaticSize = Enum.AutomaticSize.Y end)
+
+    local isOpen = false
+
+    for i, option in ipairs(options) do
+        local btn = Instance.new("TextButton", dropdownFrame)
+        btn.Size = UDim2.new(1, -4, 0, 30)
+        btn.BackgroundColor3 = customSettings.ButtonBG
+        btn.TextColor3 = customSettings.ButtonText
+        btn.Font = customSettings.currentFont
+        btn.TextSize = 12
+        btn.Text = option.Name or tostring(option)
+        Instance.new("UICorner", btn).CornerRadius = UDim.new(1, 0)
+        btn.MouseButton1Click:Connect(function()
+            currentLabel.Text = titleText .. ": " .. (option.Name or tostring(option))
+            callback(option)
+            isOpen = false
+            dropdownFrame.Visible = false
+            dropdownFrame.Size = UDim2.new(0.92, 0, 0, 0)
+            toggleArrow.Text = "▼"
+        end)
+    end
+    dropdownFrame.AutomaticSize = Enum.AutomaticSize.Y
+
+    toggleArrow.MouseButton1Click:Connect(function()
+        isOpen = not isOpen
+        dropdownFrame.Visible = isOpen
+        if isOpen then
+            toggleArrow.Text = "▲"
+            dropdownFrame.Size = UDim2.new(0.92, 0, 0, dropdownFrame.AbsoluteContentSize.Y)
+        else
+            dropdownFrame.Size = UDim2.new(0.92, 0, 0, 0)
+            toggleArrow.Text = "▼"
+        end
+    end)
+    
+    return f, dropdownFrame
+end
+
+-- NO CLIP MODULE (HANYA METODE BARU - PHYSICSSERVICE)
+local noclipCollisionGroup = "Noclip"
+local defaultCollisionGroup = "Default"
+local noclipConnection = nil
+
+local function applyCollisionChange(targetChar, state)
+    if not targetChar then return end
+    pcall(function() PhysicsService:CreateCollisionGroup(noclipCollisionGroup) end)
+    pcall(function() PhysicsService:CreateCollisionGroup(defaultCollisionGroup) end)
+    PhysicsService:SetCollisionGroupCollidable(noclipCollisionGroup, defaultCollisionGroup, not state)
+    for _, part in ipairs(targetChar:GetDescendants()) do
+        if part:IsA("BasePart") then
+            part.CollisionGroup = state and noclipCollisionGroup or defaultCollisionGroup
+        end
+    end
+    print(string.format("[DHM HUB] Noclip diterapkan ke karakter '%s': %s", targetChar.Name, tostring(state)))
+end
+
+local function setNoclip(state)
+    customSettings.noclip = state
+    if noclipConnection then noclipConnection:Disconnect(); noclipConnection = nil end
+    if state then
+        applyCollisionChange(char, true)
+        noclipConnection = plr.CharacterAdded:Connect(function(newChar)
+            task.wait(0.1)
+            applyCollisionChange(newChar, true)
+        end)
+    else
+        applyCollisionChange(char, false)
+    end
+    print(string.format("[DHM HUB] Noclip: %s", tostring(state)))
+end
+
+plr.CharacterAdded:Connect(function(c)
+    char = c
+    hum = c:WaitForChild("Humanoid")
+    root = c:WaitForChild("HumanoidRootPart")
+    if customSettings.noclip then
+        task.wait(0.5)
+        pcall(function() setNoclip(true) end)
+    end
+end)
+
+-- INFINITE JUMP
+local IJ_Connection = nil
+local function setInfiniteJump(state)
+    customSettings.infiniteJump = state
+    if IJ_Connection then IJ_Connection:Disconnect(); IJ_Connection = nil end
+    if state then
+        IJ_Connection = hum.StateChanged:Connect(function(oldState, newState)
+            if newState == Enum.HumanoidStateType.Landed then
+                hum:ChangeState(Enum.HumanoidStateType.Jumping)
+            end
+        end)
+    end
+    print(string.format("[DHM HUB] Infinite Jump: %s", tostring(state)))
+end
+
+-- AUTO FISH VARIABLES
+local AF_Connections = {}
+local AF_MainLoopThread = nil
+
+-- HELPER FUNCTIONS
+local function GetRoot(Character) return Character and Character:FindFirstChild('HumanoidRootPart') end
+local function GetHumanoid(Character) return Character and Character:FindFirstChild('Humanoid') end
+
+local function Cast()
+   local Character = plr.Character
+   local Humanoid = GetHumanoid(Character)
+   local Root = GetRoot(Character)
+   if not Root then return end
+   local Rod = Character:FindFirstChild('Rod')
+   if not Rod then return end
+   local FarmingTarget = Root
+   local FarmType = {FarmingTarget:GetPivot().Position + Vector3.new(0, 5, 0), FarmingTarget:GetPivot().LookVector}
+   local CastArguments = {
+      Humanoid,
+      FarmType[1],
+      FarmType[2],
+      Rod.Model.Nodes.RodTip.Attachment
+   }
+   local CastEvent = ReplicatedStorage.Events.Global.Cast
+   pcall(function()
+       CastEvent:FireServer(table.unpack(CastArguments))
+   end)
+   local WithdrawBobber = ReplicatedStorage.Events.Global.WithdrawBobber
+   pcall(function()
+       WithdrawBobber:FireServer(plr.Character.Humanoid)
+   end)
+   print("[DHM HUB] Panggilan Cast() dieksekusi.")
+end
+
+local function startAutoFish()
+    if AF_MainLoopThread then task.cancel(AF_MainLoopThread) end
+    for _, conn in ipairs(AF_Connections) do
+        if typeof(conn) == "RBXScriptConnection" then
+            conn:Disconnect()
+        end
+    end
+    AF_Connections = {}
+
+    local ClientRecieveItems = ReplicatedStorage.Events.Global.ClientRecieveItems
+    table.insert(AF_Connections, ClientRecieveItems.OnClientEvent:Connect(function(...)
+       local Data = {...}
+       local Info = Data[4] or {}
+       local TimingTbl = Data[6] or {}
+       for Index, StarData in Info do
+          local Id = StarData['id']
+          if Id then
+             task.wait(TimingTbl[Index] or 0.1)
+             local ClientItemConfirm = ReplicatedStorage.Events.Global.ClientItemConfirm
+             pcall(function()
+                 ClientItemConfirm:FireServer(Id)
+             end)
+          end
+       end
+       print("[DHM HUB] Item diterima dan dikonfirmasi oleh Auto Fish.")
+    end))
+
+    AF_MainLoopThread = task.spawn(function()
+       while customSettings.autoFish and task.wait(customSettings.autoFish_castDelay) do
+          local Character = plr.Character
+          local Root = GetRoot(Character)
+          if not Root then continue end
+          Cast()
+       end
+    end)
+    print(string.format("[DHM HUB] Auto Fish dimulai. Cast Delay: %.1f detik", customSettings.autoFish_castDelay))
+end
+
+local function stopAutoFish()
+    customSettings.autoFish = false
+    if AF_MainLoopThread then
+        task.cancel(AF_MainLoopThread)
+        AF_MainLoopThread = nil
+    end
+    for _, conn in ipairs(AF_Connections) do
+        if typeof(conn) == "RBXScriptConnection" then
+            conn:Disconnect()
+        end
+    end
+    AF_Connections = {}
+    print("[DHM HUB] Auto Fish dihentikan.")
+end
+
+-- BAGIAN AUTO SELL DIHAPUS SEPENUHNYA
+-- local AS_MainLoopThread = nil
+-- local function startAutoSell()
+--     local success, dialogueEvent = pcall(function()
+--         return ReplicatedStorage:WaitForChild("Dialogue"):WaitForChild("Events"):WaitForChild("Global"):WaitForChild("ClientChoosesDialogueOption")
+--     end)
+--     if not success or not dialogueEvent then
+--         warn("[DHM HUB] Auto Sell: Dialogue event tidak ditemukan.")
+--         return
+--     end
+--     if AS_MainLoopThread then task.cancel(AS_MainLoopThread) end
+
+--     AS_MainLoopThread = task.spawn(function()
+--         while customSettings.autoSell do
+--             local originalCFrame = root.CFrame -- Simpan posisi awal
+
+--             -- Teleport ke lokasi penjual
+--             if customSettings.autoSell_sellLocation and root then
+--                 root.CFrame = customSettings.autoSell_sellLocation
+--                 task.wait(0.5) -- Beri sedikit waktu agar posisi terdaftar di server
+--                 print("[DHM HUB] Auto Sell: Teleport ke lokasi jual.")
+--             end
+
+--             local args = {
+--                 {
+--                     id = "sell-all",
+--                     text = "Sell <font color='#26ff47'>all</font> of my stars.",
+--                     npc = "Star Merchant" -- Asumsi nama NPC ini konsisten
+--                 }
+--             }
+--             pcall(function()
+--                 dialogueEvent:FireServer(unpack(args))
+--             end)
+            
+--             task.wait(1) -- Tunggu transaksi jual selesai
+--             print("[DHM HUB] Auto Sell mencoba menjual item.")
+
+--             -- Teleport kembali ke posisi awal
+--             if root then
+--                 root.CFrame = originalCFrame
+--                 task.wait(0.2) -- Penundaan singkat untuk menghindari flicker teleportasi cepat
+--                 print("[DHM HUB] Auto Sell: Kembali ke posisi awal.")
+--             end
+            
+--             task.wait(2) -- Cooldown sebelum percobaan jual berikutnya
+--         end
+--     end)
+--     print("[DHM HUB] Auto Sell dimulai.")
+-- end
+
+-- local function stopAutoSell()
+--     customSettings.autoSell = false
+--     if AS_MainLoopThread then
+--         task.cancel(AS_MainLoopThread)
+--         AS_MainLoopThread = nil
+--     end
+--     print("[DHM HUB] Auto Sell dihentikan.")
+-- end
+
+-- REMOTE SPY MODULE (SAFE VERSION)
+local RemoteSpy = {
+    Enabled = customSettings.remoteSpyEnabled,
+    Logs = {},
+    MaxLogs = 100
+}
+
+function RemoteSpy:Initialize()
+    if not self.Enabled then return end
+    print("[DHM HUB] Mencoba menginisialisasi RemoteSpy.")
+    local success, err = pcall(function()
+        local mt = getrawmetatable(game)
+        local oldNamecall = mt.__namecall
+        setreadonly(mt, false)
+        mt.__namecall = newcclosure(function(self, ...)
+            local method = getnamecallmethod()
+            local args = {...}
+            if method == "FireServer" or method == "InvokeServer" then
+                if self:IsA("RemoteEvent") or self:IsA("RemoteFunction") then
+                    if RemoteSpy.Enabled then
+                        local logEntry = {
+                            Time = os.date("%H:%M:%S"),
+                            Remote = self.Name,
+                            Path = tostring(self),
+                            Method = method,
+                            Arguments = args,
+                            ArgCount = #args,
+                            Caller = debug.info(2, "n") or "Unknown"
+                        }
+                        table.insert(RemoteSpy.Logs, logEntry)
+                        if #RemoteSpy.Logs > RemoteSpy.MaxLogs then
+                            table.remove(RemoteSpy.Logs, 1)
+                        end
+                        warn(string.format("[RemoteSpy] %s | %s.%s | Args: %d | From: %s",
+                            logEntry.Time, self.Name, method, #args, logEntry.Caller))
+                    end
+                end
+            end
+            return oldNamecall(self, ...)
+        end)
+        setreadonly(mt, true)
+    end)
+    if success then
+        print("[DHM HUB] RemoteSpy: Initialized & Hooking __namecall")
+    else
+        warn("[DHM HUB] RemoteSpy: Failed to initialize - " .. tostring(err) .. ". This feature might not be supported by your executor or game.")
+        self.Enabled = false
+        customSettings.remoteSpyEnabled = false
+    end
+end
+
+function RemoteSpy:Toggle(state)
+    customSettings.remoteSpyEnabled = state
+    self.Enabled = state
+    if state then
+        self:Initialize()
+    end
+    print(string.format("[DHM HUB] RemoteSpy: %s", state and "ENABLED" or "DISABLED"))
+end
+
+-- SERVER INFO DISPLAY MODULE
+local ServerInfo = {
+    Enabled = customSettings.serverInfoEnabled,
+    UpdateInterval = 1,
+    LastUpdate = 0,
+    Data = {
+        PlayerCount = 0,
+        Ping = 0,
+        ServerTime = "",
+        JobId = ""
+    }
+}
+
+function ServerInfo:GetNetworkPing()
+    local stats = game:GetService("Stats")
+    if stats and stats.Network then
+        local ping = stats.Network.Ping
+        if ping and ping.GetValue then
+            return math.floor(ping:GetValue() * 1000)
+        end
+    end
+    local start = tick()
+    RunService.Heartbeat:Wait()
+    return math.floor((tick() - start) * 1000)
+end
+
+function ServerInfo:Update()
+    local players = game:GetService("Players")
+    local lighting = game:GetService("Lighting")
+    local success, err = pcall(function()
+        self.Data.PlayerCount = players.NumPlayers
+        self.Data.Ping = self:GetNetworkPing()
+        local minutes = lighting:GetMinutesAfterMidnight()
+        local hours = math.floor(minutes / 60)
+        local mins = math.floor(minutes % 60)
+        self.Data.ServerTime = string.format("%02d:%02d", hours, mins)
+        self.Data.JobId = game.JobId:sub(1, 8)
+    end)
+    if not success then
+        warn("[DHM HUB] ServerInfo: Update failed - " .. tostring(err))
+        self.Data.ServerTime = "N/A"
+    end
+    self.LastUpdate = tick()
+end
+
+function ServerInfo:Toggle(state)
+    customSettings.serverInfoEnabled = state
+    self.Enabled = state
+    if state then
+        local success, _ = pcall(function() self:Update() end)
+        if success then
+            print("[DHM HUB] ServerInfo: ENABLED")
+        else
+            warn("[DHM HUB] ServerInfo: Failed to get initial data")
+        end
+    else
+        print("[DHM HUB] ServerInfo: DISABLED")
+    end
+end
+
+function ServerInfo:GetDisplayString()
+    if not self.Enabled then return "" end
+    if tick() - self.LastUpdate > self.UpdateInterval then
+        pcall(function() self:Update() end)
+    end
+    return string.format("👥 %s | 📶 %dms | 🕐 %s | 🆔 %s",
+        self.Data.PlayerCount,
+        self.Data.Ping,
+        self.Data.ServerTime,
+        self.Data.JobId)
+end
+
+-- PAGE MANAGEMENT AND THEME/FONT APPLICATION
+local currentPageFunction = nil
+
+local function applyCurrentTheme(themeName)
+    local theme = themePresets[themeName]
+    if not theme then warn("[DHM HUB] Theme not found: " .. themeName); return end
+    customSettings.currentThemeName = themeName
+    customSettings.MainPanelBG = theme.MainPanelBG
+    customSettings.ButtonBG = theme.ButtonBG
+    customSettings.ButtonText = theme.ButtonText
+    customSettings.AccentColor = theme.AccentColor
+    customSettings.ActiveToggleColor = theme.ActiveToggleColor
+    customSettings.InactiveToggleColor = theme.InactiveToggleColor
+    for tabName in pairs(customSettings.TabColors) do
+        customSettings.TabColors[tabName].Background = theme.TabBG
+        customSettings.TabColors[tabName].Text = theme.TabText
+    end
+    main.BackgroundColor3 = customSettings.MainPanelBG
+    title.TextColor3 = customSettings.AccentColor
+    applyTabColors()
+    if currentPageFunction then
+        currentPageFunction()
+    end
+    print(string.format("[DHM HUB] Theme diubah menjadi: %s", themeName))
+end
+
+local function applyCurrentFont(fontEnum)
+    customSettings.currentFont = fontEnum
+    if currentPageFunction then
+        currentPageFunction()
+    end
+    print(string.format("[DHM HUB] Font diubah menjadi: %s", fontEnum.Name))
+end
+
+local function setPage(pageFunc)
+    currentPageFunction = pageFunc
+    pageFunc()
+end
+
+-- PAGES DEFINITION
+local function MainPage()
+    clear()
+    print("[DHM HUB] Memuat MainPage...")
+
+    local serverInfoLabel = nil
+    local serverInfoConnection
+    local function createServerInfoLabel()
+        if serverInfoLabel then serverInfoLabel:Destroy() end
+        serverInfoLabel = Instance.new("TextLabel", scroll)
+        serverInfoLabel.Size = UDim2.new(0.92,0,0,30)
+        serverInfoLabel.BackgroundTransparency = 1
+        serverInfoLabel.TextColor3 = Color3.fromRGB(200, 200, 200)
+        serverInfoLabel.Font = customSettings.currentFont
+        serverInfoLabel.TextSize = 12
+        serverInfoLabel.Text = "Server Info: [OFF]"
+        serverInfoLabel.TextXAlignment = Enum.TextXAlignment.Left
+        if serverInfoConnection then serverInfoConnection:Disconnect() end
+        serverInfoConnection = RunService.RenderStepped:Connect(function()
+            if ServerInfo.Enabled then
+                serverInfoLabel.Text = "Server Info: " .. ServerInfo:GetDisplayString()
+            else
+                serverInfoLabel.Text = "Server Info: [OFF]"
+            end
+        end)
+        print("[DHM HUB] ServerInfoLabel dibuat/diperbarui.")
+    end
+
+    slider("WalkSpeed",16,200,hum.WalkSpeed,function(v) hum.WalkSpeed=v end)
+    
+    -- Exploit Features
+    toggleButton("Infinite Jump", customSettings.infiniteJump, function(Value)
+        setInfiniteJump(Value)
+    end)
+
+    toggleButton("Noclip", customSettings.noclip, function(Value)
+        setNoclip(Value)
+    end)
+
+    -- Auto Sell (toggle utama dihapus dari Main Page)
+    -- toggleButton("Auto Sell All Items (Anywhere)", customSettings.autoSell, function(Value)
+    --     customSettings.autoSell = Value
+    --     if Value then
+    --         startAutoSell()
+    --     else
+    --         stopAutoSell()
+    --     end
+    -- end)
+
+    toggleButton("Server Info Monitor", customSettings.serverInfoEnabled, function(Value)
+        ServerInfo:Toggle(Value)
+        createServerInfoLabel()
+    end)
+
+    toggleButton("Remote Spy (Logger)", customSettings.remoteSpyEnabled, function(Value)
+        RemoteSpy:Toggle(Value)
+    end)
+
+    if ServerInfo.Enabled then
+        createServerInfoLabel()
+    end
+end
+
+local function FishingSpotPage()
+    clear()
+    print("[DHM HUB] Memuat FishingSpotPage...")
+    local Label = Instance.new("TextLabel", scroll)
+    Label.Size = UDim2.new(0.92,0,0,24)
+    Label.Text = "🎣 Fishing Spots"
+    Label.Font = customSettings.currentFont
+    Label.TextSize = 16
+    Label.TextColor3 = customSettings.AccentColor
+    Label.BackgroundTransparency = 1
+    simpleButton("Milky Way (Rod Strength 1)", function()
+        if root then root.CFrame = CFrame.new(66.43, 36.48, -289.76) end
+    end)
+    simpleButton("Andromeda (Rod Strength 4)", function()
+        if root then root.CFrame = CFrame.new(64.10, 43.28, -179.91) end
+    end)
+    simpleButton("Spore Galaxy (Rod Strength 6)", function()
+        if root then root.CFrame = CFrame.new(-46.68, 5.04, 30313.61) end
+    end)
+    simpleButton("Centaurus A (Rod Strength 6)", function()
+        if root then root.CFrame = CFrame.new(-141.12, 36.25, 118.86) end
+    end)
+    simpleButton("Hoag's Object (Rod Strength 6)", function()
+        if root then root.CFrame = CFrame.new(-79.90, 36.64, -30.18) end
+    end)
+    simpleButton("Negative Galaxy (Rod Strength 9)", function()
+        if root then root.CFrame = CFrame.new(367.31, 48.75, -129.33) end
+    end)
+end
+
+local function TeleportPage()
+    clear()
+    print("[DHM HUB] Memuat TeleportPage...")
+    local Label = Instance.new("TextLabel", scroll)
+    Label.Size = UDim2.new(0.92,0,0,24)
+    Label.Text = "🌍 General Teleports"
+    Label.Font = customSettings.currentFont
+    Label.TextSize = 16
+    Label.TextColor3 = customSettings.AccentColor
+    Label.BackgroundTransparency = 1
+    local shopLabel = Instance.new("TextLabel", scroll)
+    shopLabel.Size = UDim2.new(0.92,0,0,24)
+    shopLabel.Text = "🛍️ Shops Teleports"
+    shopLabel.Font = customSettings.currentFont
+    shopLabel.TextSize = 16
+    shopLabel.TextColor3 = customSettings.AccentColor
+    shopLabel.BackgroundTransparency = 1
+    -- NEW: Tombol untuk mengatur lokasi jual Auto Sell DIHAPUS
+    -- simpleButton("Set Auto Sell Location: Renaissance Gear", function()
+    --     customSettings.autoSell_sellLocation = CFrame.new(39479.37, 49.65, 5061.12)
+    --     print("[DHM HUB] Auto Sell location diatur ke Renaissance Gear.")
+    -- end)
+    -- simpleButton("Set Auto Sell Location: Frozen Flame Rod", function()
+    --     customSettings.autoSell_sellLocation = CFrame.new(39552.87, 28.17, 4407.51)
+    --     print("[DHM HUB] Auto Sell location diatur ke Frozen Flame Rod.")
+    -- end)
+    simpleButton("Shop: Renaissance Gear", function()
+        if root then root.CFrame = CFrame.new(39479.37, 49.65, 5061.12) end
+    end)
+    simpleButton("Shop: Frozen Flame Rod", function()
+        if root then root.CFrame = CFrame.new(39552.87, 28.17, 4407.51) end
+    end)
+    simpleButton("Shop: Crimson Gear", function()
+        if root then root.CFrame = CFrame.new(39680.82, 42.25, 4089.97) end
+    end)
+    simpleButton("Shop: Fungal Gear", function()
+        if root then root.CFrame = CFrame.new(-194.52, 35.23, 30405.13) end
+    end)
+    local playerSpawnLabel = Instance.new("TextLabel", scroll)
+    playerSpawnLabel.Size = UDim2.new(0.92,0,0,24)
+    playerSpawnLabel.Text = "🏠 Player & Spawn Teleports"
+    playerSpawnLabel.Font = customSettings.currentFont
+    playerSpawnLabel.TextSize = 16
+    playerSpawnLabel.TextColor3 = customSettings.AccentColor
+    playerSpawnLabel.BackgroundTransparency = 1
+    simpleButton("🏠 Spawn Area", function()
+        if root then root.CFrame = CFrame.new(0, 0, 0) end
+    end)
+    local LabelPlayerTP = Instance.new("TextLabel", scroll)
+    LabelPlayerTP.Size = UDim2.new(0.92,0,0,24)
+    LabelPlayerTP.Text = "👥 Teleport to Player"
+    LabelPlayerTP.Font = customSettings.currentFont
+    LabelPlayerTP.TextSize = 16
+    LabelPlayerTP.TextColor3 = customSettings.AccentColor
+    LabelPlayerTP.BackgroundTransparency = 1
+    local box=Instance.new("TextBox",scroll)
+    box.Size=UDim2.new(0.92,0,0,34)
+    box.PlaceholderText="Player Name"
+    box.BackgroundColor3=customSettings.ButtonBG
+    box.TextColor3=customSettings.ButtonText
+    box.Font = customSettings.currentFont
+    Instance.new("UICorner",box).CornerRadius=UDim.new(1,0)
+    local target
+    box:GetPropertyChangedSignal("Text"):Connect(function()
+        for _,p in ipairs(Players:GetPlayers()) do
+            if p.Name:lower():find(box.Text:lower()) then target=p end
+        end
+    end)
+    local tp=Instance.new("TextButton",scroll)
+    tp.Size=UDim2.new(0.92,0,0,34)
+    tp.Text="Teleport to Target"
+    tp.BackgroundColor3=customSettings.AccentColor
+    tp.TextColor3 = Color3.new(0,0,0)
+    tp.Font = customSettings.currentFont
+    tp.TextSize = 14
+    Instance.new("UICorner",tp).CornerRadius=UDim.new(1,0)
+    tp.MouseButton1Click:Connect(function()
+        if target and target.Character then
+            root.CFrame = target.Character.HumanoidRootPart.CFrame + Vector3.new(0,5,0)
+        end
+    end)
+end
+
+local function InfoPage()
+    clear()
+    print("[DHM HUB] Memuat InfoPage...")
+    local title = Instance.new("TextLabel", scroll)
+    title.Size = UDim2.new(0.92,0,0,24)
+    title.Text = "💬 Info"
+    title.Font = customSettings.currentFont
+    title.TextSize = 16
+    title.TextColor3 = customSettings.AccentColor
+    title.BackgroundTransparency = 1
+    local bugLabel = Instance.new("TextLabel", scroll)
+    bugLabel.Size = UDim2.new(0.92,0,0,40)
+    bugLabel.Text = "Hello everyone, this script may still have many bugs. You can report them by joining our Discord server:"
+    bugLabel.Font = customSettings.currentFont
+    bugLabel.TextSize = 12
+    bugLabel.TextColor3 = customSettings.ButtonText
+    bugLabel.BackgroundTransparency = 1
+    bugLabel.TextWrapped = true
+    bugLabel.TextXAlignment = Enum.TextXAlignment.Left
+    bugLabel.TextYAlignment = Enum.TextYAlignment.Top
+    local discordBtn = simpleButton("Join Discord Server", function()
+        local url = "https://discord.gg/pdPVG2QCpY"
+        print("[DHM HUB] Discord URL: " .. url)
+    end)
+    local howToUseLabel = Instance.new("TextLabel", scroll)
+    howToUseLabel.Size = UDim2.new(0.92,0,0,24)
+    howToUseLabel.Text = "How to use Auto Fishing:"
+    howToUseLabel.Font = customSettings.currentFont
+    howToUseLabel.TextSize = 16
+    howToUseLabel.TextColor3 = customSettings.AccentColor
+    howToUseLabel.BackgroundTransparency = 1
+    local stepsLabel = Instance.new("TextLabel", scroll)
+    stepsLabel.Size = UDim2.new(0.92,0,0,80)
+    stepsLabel.Text = "1. Hold the fishing rod\n2. Turn on Auto Fishing\n3. Set the delay as you like\n4. And you're done"
+    stepsLabel.Font = customSettings.currentFont
+    stepsLabel.TextSize = 12
+    stepsLabel.TextColor3 = customSettings.ButtonText
+    stepsLabel.BackgroundTransparency = 1
+    stepsLabel.TextWrapped = true
+    stepsLabel.TextXAlignment = Enum.TextXAlignment.Left
+    stepsLabel.TextYAlignment = Enum.TextYAlignment.Top
+end
+
+-- NEW PAGE: Auto Fishing ( controls for Auto Fish and Cast Delay)
+local function AutoFishingPage()
+    clear()
+    print("[DHM HUB] Memuat AutoFishingPage...")
+    local titleLabel = Instance.new("TextLabel", scroll)
+    titleLabel.Size = UDim2.new(0.92,0,0,24)
+    titleLabel.Text = "🎣 Auto Fishing"
+    titleLabel.Font = customSettings.currentFont
+    titleLabel.TextSize = 16
+    titleLabel.TextColor3 = customSettings.AccentColor
+    titleLabel.BackgroundTransparency = 1
+
+    -- Auto Fish Toggle
+    toggleButton("Auto Fish (Instant Reel/Confirm)", customSettings.autoFish, function(Value)
+        customSettings.autoFish = Value
+        if Value then
+            startAutoFish()
+        else
+            stopAutoFish()
+        end
+    end)
+
+    -- Cast Delay Slider
+    slider("Cast Delay (s)", 0.1, 10, customSettings.autoFish_castDelay, function(v)
+        customSettings.autoFish_castDelay = v
+        if customSettings.autoFish then
+            startAutoFish()
+        end
+    end)
+
+    -- Info Label
+    local infoLabel = Instance.new("TextLabel", scroll)
+    infoLabel.Size = UDim2.new(0.92,0,0,60)
+    infoLabel.Text = "Note: Auto Fish will automatically reel in and confirm items. Adjust cast delay to control how often you cast."
+    infoLabel.Font = customSettings.currentFont
+    infoLabel.TextSize = 12
+    infoLabel.TextColor3 = customSettings.ButtonText
+    infoLabel.BackgroundTransparency = 1
+    infoLabel.TextWrapped = true
+    infoLabel.TextXAlignment = Enum.TextXAlignment.Left
+    infoLabel.TextYAlignment = Enum.TextYAlignment.Top
+end
+
+-- Settings Page
+local function SettingsPage()
+    clear()
+    print("[DHM HUB] Memuat SettingsPage...")
+    local titleLabel = Instance.new("TextLabel", scroll)
+    titleLabel.Size = UDim2.new(0.92,0,0,24)
+    titleLabel.Text = "⚙️ UI Settings"
+    titleLabel.Font = customSettings.currentFont
+    titleLabel.TextSize = 16
+    titleLabel.TextColor3 = customSettings.AccentColor
+    titleLabel.BackgroundTransparency = 1
+
+    -- Theme Selection
+    local themeLabel = Instance.new("TextLabel", scroll)
+    themeLabel.Size = UDim2.new(0.92,0,0,20)
+    themeLabel.Text = "Theme:"
+    themeLabel.Font = customSettings.currentFont
+    themeLabel.TextSize = 14
+    themeLabel.TextColor3 = Color3.fromRGB(200,200,200)
+    themeLabel.BackgroundTransparency = 1
+    themeLabel.TextXAlignment = Enum.TextXAlignment.Left
+    
+    local themeOptions = {}
+    for name in pairs(themePresets) do
+        table.insert(themeOptions, name)
+    end
+    dropdown("Select Theme", themeOptions, customSettings.currentThemeName, function(selectedThemeName)
+        applyCurrentTheme(selectedThemeName)
+    end)
+
+    -- Font Selection
+    local fontLabel = Instance.new("TextLabel", scroll)
+    fontLabel.Size = UDim2.new(0.92,0,0,20)
+    fontLabel.Text = "Font:"
+    fontLabel.Font = customSettings.currentFont
+    fontLabel.TextSize = 14
+    fontLabel.TextColor3 = Color3.fromRGB(200,200,200)
+    fontLabel.BackgroundTransparency = 1
+    fontLabel.TextXAlignment = Enum.TextXAlignment.Left
+
+    dropdown("Select Font", fontOptions, customSettings.currentFont, function(selectedFont)
+        applyCurrentFont(selectedFont)
+    end)
+
+    -- Global UI Colors
+    local globalColorsLabel = Instance.new("TextLabel", scroll)
+    globalColorsLabel.Size = UDim2.new(0.92,0,0,20)
+    globalColorsLabel.Text = "Global UI Colors (Advanced):"
+    globalColorsLabel.Font = customSettings.currentFont
+    globalColorsLabel.TextSize = 14
+    globalColorsLabel.TextColor3 = Color3.fromRGB(200,200,200)
+    globalColorsLabel.BackgroundTransparency = 1
+    globalColorsLabel.TextXAlignment = Enum.TextXAlignment.Left
+
+    colorPicker("Main Panel Background", customSettings.MainPanelBG, function(newColor)
+        customSettings.MainPanelBG = newColor
+        main.BackgroundColor3 = newColor
+    end)
+    colorPicker("Button Background", customSettings.ButtonBG, function(newColor)
+        customSettings.ButtonBG = newColor
+        if currentPageFunction then currentPageFunction() end
+    end)
+    colorPicker("Button Text Color", customSettings.ButtonText, function(newColor)
+        customSettings.ButtonText = newColor
+        if currentPageFunction then currentPageFunction() end
+    end)
+    colorPicker("Accent Color (Titles, Sliders, Buttons)", customSettings.AccentColor, function(newColor)
+        customSettings.AccentColor = newColor
+        title.TextColor3 = newColor
+        if currentPageFunction then currentPageFunction() end
+    end)
+    colorPicker("Toggle ON Color", customSettings.ActiveToggleColor, function(newColor)
+        customSettings.ActiveToggleColor = newColor
+        if currentPageFunction then currentPageFunction() end
+    end)
+    colorPicker("Toggle OFF Color", customSettings.InactiveToggleColor, function(newColor)
+        customSettings.InactiveToggleColor = newColor
+        if currentPageFunction then currentPageFunction() end
+    end)
+
+    local tabColorsLabel = Instance.new("TextLabel", scroll)
+    tabColorsLabel.Size = UDim2.new(0.92,0,0,20)
+    tabColorsLabel.Text = "Tab Menu Colors (Advanced):"
+    tabColorsLabel.Font = customSettings.currentFont
+    tabColorsLabel.TextSize = 14
+    tabColorsLabel.TextColor3 = Color3.fromRGB(200,200,200)
+    tabColorsLabel.BackgroundTransparency = 1
+    tabColorsLabel.TextXAlignment = Enum.TextXAlignment.Left
+
+    local function createTabColorPickers(tabName)
+        local tabSectionLabel = Instance.new("TextLabel", scroll)
+        tabSectionLabel.Size = UDim2.new(0.92,0,0,20)
+        tabSectionLabel.Text = "Tab: " .. tabName
+        tabSectionLabel.Font = customSettings.currentFont
+        tabSectionLabel.TextSize = 14
+        tabSectionLabel.TextColor3 = Color3.fromRGB(200,200,200)
+        tabSectionLabel.BackgroundTransparency = 1
+        tabSectionLabel.TextXAlignment = Enum.TextXAlignment.Left
+
+        colorPicker(tabName .. " BG Color", customSettings.TabColors[tabName].Background, function(newColor)
+            customSettings.TabColors[tabName].Background = newColor
+            applyTabColors()
+        end)
+        colorPicker(tabName .. " Text Color", customSettings.TabColors[tabName].Text, function(newColor)
+            customSettings.TabColors[tabName].Text = newColor
+            applyTabColors()
+        end)
+    end
+
+    for _, tabName in ipairs(tabs) do
+        createTabColorPickers(tabName)
+    end
+    
+    -- Keybind Settings
+    local keybindLabel = Instance.new("TextLabel", scroll)
+    keybindLabel.Size = UDim2.new(0.92,0,0,20)
+    keybindLabel.Text = "Toggle UI Keybind:"
+    keybindLabel.Font = customSettings.currentFont
+    keybindLabel.TextSize = 14
+    keybindLabel.TextColor3 = Color3.fromRGB(200,200,200)
+    keybindLabel.BackgroundTransparency = 1
+    keybindLabel.TextXAlignment = Enum.TextXAlignment.Left
+
+    local currentKeyLabel = Instance.new("TextLabel", scroll)
+    currentKeyLabel.Size = UDim2.new(0.92,0,0,24)
+    currentKeyLabel.Text = "Current Key: " .. customSettings.Keybind.Name
+    currentKeyLabel.Font = customSettings.currentFont
+    currentKeyLabel.TextSize = 12
+    currentKeyLabel.TextColor3 = customSettings.ButtonText
+    currentKeyLabel.BackgroundTransparency = 1
+    currentKeyLabel.TextXAlignment = Enum.TextXAlignment.Left
+
+    local setKeyButton = simpleButton("Click to Set New Keybind", function()
+        currentKeyLabel.Text = "Press any key..."
+        local inputConnection
+        inputConnection = UIS.InputBegan:Connect(function(input, gameProcessed)
+            if not gameProcessed and input.UserInputType == Enum.UserInputType.Keyboard then
+                customSettings.Keybind = input.KeyCode
+                currentKeyLabel.Text = "Current Key: " .. customSettings.Keybind.Name
+                inputConnection:Disconnect()
+                print(string.format("[DHM HUB] Keybind diubah menjadi: %s", customSettings.Keybind.Name))
+            end
+        end)
+    end)
+
+    -- Reset All Settings Button
+    simpleButton("Reset All UI Settings", function()
+        customSettings = {
+            MainPanelBG = Color3.fromRGB(25,25,35),
+            ButtonBG = Color3.fromRGB(55,55,75),
+            ButtonText = Color3.new(1,1,1),
+            AccentColor = Color3.fromRGB(0,200,255),
+            ActiveToggleColor = Color3.fromRGB(0,170,0),
+            InactiveToggleColor = Color3.fromRGB(170,0,0),
+            TabColors = {
+                Main = { Background = Color3.fromRGB(45,45,65), Text = Color3.new(1,1,1) },
+                ["Fishing Spot"] = { Background = Color3.fromRGB(45,45,65), Text = Color3.new(1,1,1) },
+                Teleport = { Background = Color3.fromRGB(45,45,65), Text = Color3.new(1,1,1) },
+                Info = { Background = Color3.fromRGB(45,45,65), Text = Color3.new(1,1,1) },
+                Settings = { Background = Color3.fromRGB(45,45,65), Text = Color3.new(1,1,1) },
+                ["Auto Fishing"] = { Background = Color3.fromRGB(45,45,65), Text = Color3.new(1,1,1) }
+            },
+            Keybind = Enum.KeyCode.RightControl,
+            infiniteJump = false,
+            noclip = false,
+            autoFish = false,
+            autoFish_castDelay = 1,
+            -- autoSell = false, -- DIHAPUS
+            -- autoSell_sellLocation = CFrame.new(39479.37, 49.65, 5061.12), -- DIHAPUS
+            serverInfoEnabled = false,
+            remoteSpyEnabled = false,
+            currentThemeName = "Dark",
+            currentFont = Enum.Font.GothamBold,
+        }
+        applyCurrentTheme(customSettings.currentThemeName)
+        applyCurrentFont(customSettings.currentFont)
+        setInfiniteJump(false)
+        setNoclip(false)
+        stopAutoFish()
+        -- stopAutoSell() -- DIHAPUS
+        ServerInfo:Toggle(false)
+        RemoteSpy:Toggle(false)
+        SettingsPage()
+        MainPage()
+        print("[DHM HUB] Semua pengaturan UI dan exploit direset.")
+    end)
+
+    -- Save/Load Settings Info
+    local persistenceInfo = Instance.new("TextLabel", scroll)
+    persistenceInfo.Size = UDim2.new(0.92,0,0,60)
+    persistenceInfo.Text = "Settings are temporary for this session. For permanent saving/loading, use an external Roblox Executor's 'saveinstance' or file writing functions."
+    persistenceInfo.Font = customSettings.currentFont
+    persistenceInfo.TextSize = 10
+    persistenceInfo.TextColor3 = Color3.fromRGB(150,150,150)
+    persistenceInfo.BackgroundTransparency = 1
+    persistenceInfo.TextWrapped = true
+    persistenceInfo.TextXAlignment = Enum.TextXAlignment.Left
+    persistenceInfo.TextYAlignment = Enum.TextYAlignment.Top
+end
+
+-- TAB EVENTS
+tabBtns.Main.MouseButton1Click:Connect(function() setPage(MainPage) end)
+tabBtns["Fishing Spot"].MouseButton1Click:Connect(function() setPage(FishingSpotPage) end)
+tabBtns.Teleport.MouseButton1Click:Connect(function() setPage(TeleportPage) end)
+tabBtns.Info.MouseButton1Click:Connect(function() setPage(InfoPage) end)
+tabBtns.Settings.MouseButton1Click:Connect(function() setPage(SettingsPage) end)
+tabBtns["Auto Fishing"].MouseButton1Click:Connect(function() setPage(AutoFishingPage) end)
+
+-- CLEANUP
+game:BindToClose(function()
+    stopAutoFish()
+    -- stopAutoSell() -- DIHAPUS
+    setNoclip(false)
+    setInfiniteJump(false)
+    if ServerInfo.Enabled then ServerInfo:Toggle(false) end
+    if RemoteSpy.Enabled then RemoteSpy:Toggle(false) end
+    print("[DHM HUB] Membersihkan saat menutup game.")
+end)
+
+-- INITIALIZE REMOTE SPY (SAFE)
+pcall(function()
+    RemoteSpy:Initialize()
+end)
+
+-- INITIALIZE
+applyCurrentTheme(customSettings.currentThemeName)
+applyCurrentFont(customSettings.currentFont)
+setPage(MainPage)
+task.wait(0.1)
+scroll.CanvasSize = UDim2.new(0,0,0,scroll.CanvasSize.Y.Offset + 0.001)
+task.wait(0.05)
+scroll.CanvasSize = UDim2.new(0,0,0,scroll.CanvasSize.Y.Offset - 0.001)
+print("[DHM HUB] LOADED (AUTO SELL ANYWHERE REMOVED)")
